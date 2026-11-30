@@ -67,9 +67,12 @@ const syncClient = getSyncClient({...});
         //your channel(s) for the pages you want to source
 		channels: ['website'],
 		//whether you are using the preview key or not
-		isPreview: false
+		isPreview: false,
+		//optional: names the app running the sync, sent to the Fetch API as the Agility-Source header
+		source: 'nightly-build'
     });
     ```
+    `source` is optional. When set, every Fetch API request the sync makes sends it as the `Agility-Source` header, so API usage can be reported by where it comes from. It must be at most 64 characters of letters, digits, spaces and `_ . : / -`; anything else throws a `TypeError` from `getSyncClient`. When it is not set, no header is sent.
 
 2. Run the `runSync` command to synchronize your Agility CMS content (*Content* and *Pages*) to your local filesystem
     ```javascript
