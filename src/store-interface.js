@@ -267,6 +267,25 @@ export class StoreInterface {
 			//make this work for the .fields or the .customFields property...
 			let fields = contentItem.fields;
 			if (!fields) fields = contentItem.customFields;
+			await this.expandFields({ fields, languageCode, depth, expandAllContentLinks });
+
+			//an item's variants each carry a full field set of their own, expanded exactly as far as the item's
+			if (Array.isArray(contentItem.variants)) {
+				for (const variant of contentItem.variants) {
+					if (variant && variant.fields) {
+						await this.expandFields({ fields: variant.fields, languageCode, depth, expandAllContentLinks });
+					}
+				}
+			}
+		}
+		return contentItem;
+	};
+
+	/**
+	 * Expands the linked content in a set of fields, in place.
+	 */
+	expandFields = async ({ fields, languageCode, depth, expandAllContentLinks = false }) => {
+		{
 			for (const fieldName in fields) {
 				const fieldValue = fields[fieldName];
 				if (!fieldValue) {
@@ -370,7 +389,6 @@ export class StoreInterface {
 				}
 			}
 		}
-		return contentItem;
 	};
 
 
@@ -469,23 +487,40 @@ export class StoreInterface {
 
 		if (depth > 0) {
 			//if a depth was specified, pull in the modules (content items) for this page
-			for (const zoneName in pageItem.zones) {
-				const zone = pageItem.zones[zoneName];
+			await this.expandZones({ zones: pageItem.zones, languageCode, depth, expandAllContentLinks });
 
-				for (const mod of zone) {
-					const moduleItem = await this.getContentItem({
-						options: this.options,
-						contentID: mod.item.contentid,
-						languageCode,
-						depth: depth - 1,
-						expandAllContentLinks
-					});
-					mod.item = moduleItem;
+			//a page's variants place their own components: expand them as far as the page's own
+			if (Array.isArray(pageItem.variants)) {
+				for (const variant of pageItem.variants) {
+					if (variant && variant.zones) {
+						await this.expandZones({ zones: variant.zones, languageCode, depth, expandAllContentLinks });
+					}
 				}
 			}
 		}
 
 		return pageItem;
+	};
+
+	/**
+	 * Replaces the reference to each component in a set of zones with the content item, in place.
+	 */
+	expandZones = async ({ zones, languageCode, depth, expandAllContentLinks = false }) => {
+		for (const zoneName in zones) {
+			const zone = zones[zoneName];
+			if (!zone) continue;
+
+			for (const mod of zone) {
+				const moduleItem = await this.getContentItem({
+					options: this.options,
+					contentID: mod.item.contentid,
+					languageCode,
+					depth: depth - 1,
+					expandAllContentLinks
+				});
+				mod.item = moduleItem;
+			}
+		}
 	};
 
 	getSitemap = async ({ channelName, languageCode }) => {
