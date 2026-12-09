@@ -6,6 +6,10 @@ All notable changes to `@agility/content-sync`. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-09
+
+The release. 2.0.0-beta.0 (npm `beta-2.x`) was tried on a Classic dev instance and gave the same files as 1.2.6; nothing else changed since the beta.
+
 ## [2.0.0-beta.0] - 2026-12-09
 
 A beta of the 2.x line. **The code is the same as 1.2.6**; 2.0.0 gives the Classic line its place in the matching major versions (the new data model's sync is 3.x). Nothing changes for a Classic instance, and there is nothing to migrate.
