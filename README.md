@@ -35,6 +35,15 @@ Install `@agility/content-sync`:
 npm install @agility/content-sync
 ```
 
+### Which version to use
+
+The major version matches the data model of your instance, and the other Agility JavaScript SDKs (`@agility/content-fetch`, `@agility/management-sdk`):
+
+| Your instance | `@agility/content-sync` |
+|---|---|
+| Classic data model | 2.x (this branch; the same code as 1.2.6) |
+| New data model | 3.x |
+
 ## Import Patterns
 
 ```javascript
