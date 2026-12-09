@@ -35,6 +35,17 @@ Install `@agility/content-sync`:
 npm install @agility/content-sync
 ```
 
+### Which version to use
+
+The major version matches the data model of your instance, and the other Agility JavaScript SDKs (`@agility/content-fetch`, `@agility/management-sdk`):
+
+| Your instance | `@agility/content-sync` | uses `@agility/content-fetch` |
+|---|---|---|
+| Classic data model | 2.x (`npm install @agility/content-sync@beta-2.x` until 2.0.0 is released) | 1.x |
+| New data model | 3.x (`npm install @agility/content-sync@beta` until 3.0.0 is released) | 3.x (from 3.1.0) |
+
+3.x also syncs a Classic instance, with the same result as 2.x. It needs Node 18 or later. On the new data model, items and pages that have personalization `variants` are stored with them, and `getContentItem` and `getPage` expand the links inside each variant the same way as the item's own.
+
 ## Import Patterns
 
 ```javascript
@@ -67,9 +78,12 @@ const syncClient = getSyncClient({...});
         //your channel(s) for the pages you want to source
 		channels: ['website'],
 		//whether you are using the preview key or not
-		isPreview: false
+		isPreview: false,
+		//optional: names the app running the sync, sent to the Fetch API as the Agility-Source header
+		source: 'nightly-build'
     });
     ```
+    `source` is optional. When set, every Fetch API request the sync makes sends it as the `Agility-Source` header, so API usage can be reported by where it comes from. It must be at most 64 characters of letters, digits, spaces and `_ . : / -`; anything else throws a `TypeError` from `getSyncClient`. When it is not set, no header is sent.
 
 2. Run the `runSync` command to synchronize your Agility CMS content (*Content* and *Pages*) to your local filesystem
     ```javascript
