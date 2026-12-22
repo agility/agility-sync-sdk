@@ -267,110 +267,126 @@ export class StoreInterface {
 			//make this work for the .fields or the .customFields property...
 			let fields = contentItem.fields;
 			if (!fields) fields = contentItem.customFields;
-			for (const fieldName in fields) {
-				const fieldValue = fields[fieldName];
-				if (!fieldValue) {
-					//do nothing...
-					continue;
-				} else if (fieldValue.contentid > 0) {
-					//single linked item
+			await this.expandFields({ fields, languageCode, depth, expandAllContentLinks });
+
+			//an item's variants each carry a full field set of their own, expanded exactly as far as the item's
+			if (Array.isArray(contentItem.variants)) {
+				for (const variant of contentItem.variants) {
+					if (variant && variant.fields) {
+						await this.expandFields({ fields: variant.fields, languageCode, depth, expandAllContentLinks });
+					}
+				}
+			}
+		}
+		return contentItem;
+	};
+
+	/**
+	 * Expands the linked content in a set of fields, in place.
+	 */
+	expandFields = async ({ fields, languageCode, depth, expandAllContentLinks = false }) => {
+		for (const fieldName in fields) {
+			const fieldValue = fields[fieldName];
+			if (!fieldValue) {
+				//do nothing...
+				continue;
+			} else if (fieldValue.contentid > 0) {
+				//single linked item
+				const childItem = await this.getContentItem({
+					contentID: fieldValue.contentid,
+					languageCode,
+					depth: depth - 1,
+				});
+				if (childItem != null) fields[fieldName] = childItem;
+			} else if (fieldValue.fulllist === true
+				&& fieldValue.referencename
+				&& expandAllContentLinks === true) {
+
+				//LINK TO THE FULL LIST
+				const referenceName = fieldValue.referencename
+
+				const skip = 0
+				const take = 50
+
+				const list = await this.getContentList({
+					referenceName,
+					languageCode,
+					depth: depth - 1,
+					expandAllContentLinks,
+					skip,
+					take
+				})
+
+				let sortIDAry = []
+
+				if (fieldValue.sortids && fieldValue.sortids.split) {
+					sortIDAry = fieldValue.sortids.split(",");
+				}
+
+				let itemCount = 0
+				const childItems = [];
+				for (const childItemID of sortIDAry) {
+					itemCount++
 					const childItem = await this.getContentItem({
-						contentID: fieldValue.contentid,
-						languageCode,
-						depth: depth - 1,
-					});
-					if (childItem != null) fields[fieldName] = childItem;
-				} else if (fieldValue.fulllist === true
-					&& fieldValue.referencename
-					&& expandAllContentLinks === true) {
-
-					//LINK TO THE FULL LIST
-					const referenceName = fieldValue.referencename
-
-					const skip = 0
-					const take = 50
-
-					const list = await this.getContentList({
-						referenceName,
+						contentID: childItemID,
 						languageCode,
 						depth: depth - 1,
 						expandAllContentLinks,
 						skip,
 						take
-					})
+					});
 
-					let sortIDAry = []
-
-					if (fieldValue.sortids && fieldValue.sortids.split) {
-						sortIDAry = fieldValue.sortids.split(",");
+					if (childItem != null) {
+						childItems.push(childItem);
 					}
-
-					let itemCount = 0
-					const childItems = [];
-					for (const childItemID of sortIDAry) {
-						itemCount++
-						const childItem = await this.getContentItem({
-							contentID: childItemID,
-							languageCode,
-							depth: depth - 1,
-							expandAllContentLinks,
-							skip,
-							take
-						});
-
-						if (childItem != null) {
-							childItems.push(childItem);
-						}
-					}
-
-					for (const listItem of list.items) {
-						itemCount++
-						if (itemCount > 50) break;
-
-						const listItemContentID = listItem.contentID
-						if (sortIDAry.includes(`${listItemContentID}`)) {
-							continue;
-						}
-
-						const childItem = await this.getContentItem({
-							contentID: listItemContentID,
-							languageCode,
-							depth: depth - 1,
-							expandAllContentLinks
-						});
-						if (childItem != null) childItems.push(childItem);
-					}
-
-					fields[fieldName] = childItems;
-
-				} else if (fieldValue.sortids && fieldValue.sortids.split && fieldValue.fulllist !== true) {
-					//MULTI LINKED ITEM
-					let sortIDAry = []
-					if (fieldValue.sortids && fieldValue.sortids.split) {
-						sortIDAry = fieldValue.sortids.split(",");
-					}
-
-					const skip = expandAllContentLinks ? 0 : undefined
-					const take = expandAllContentLinks ? 50 : undefined
-
-					const childItems = [];
-					for (const childItemID of sortIDAry) {
-						const childItem = await this.getContentItem({
-							contentID: childItemID,
-							languageCode,
-							depth: depth - 1,
-							expandAllContentLinks,
-							skip,
-							take
-						});
-						if (childItem != null) childItems.push(childItem);
-					}
-					fields[fieldName] = childItems;
-
 				}
+
+				for (const listItem of list.items) {
+					itemCount++
+					if (itemCount > 50) break;
+
+					const listItemContentID = listItem.contentID
+					if (sortIDAry.includes(`${listItemContentID}`)) {
+						continue;
+					}
+
+					const childItem = await this.getContentItem({
+						contentID: listItemContentID,
+						languageCode,
+						depth: depth - 1,
+						expandAllContentLinks
+					});
+					if (childItem != null) childItems.push(childItem);
+				}
+
+				fields[fieldName] = childItems;
+
+			} else if (fieldValue.sortids && fieldValue.sortids.split && fieldValue.fulllist !== true) {
+				//MULTI LINKED ITEM
+				let sortIDAry = []
+				if (fieldValue.sortids && fieldValue.sortids.split) {
+					sortIDAry = fieldValue.sortids.split(",");
+				}
+
+				const skip = expandAllContentLinks ? 0 : undefined
+				const take = expandAllContentLinks ? 50 : undefined
+
+				const childItems = [];
+				for (const childItemID of sortIDAry) {
+					const childItem = await this.getContentItem({
+						contentID: childItemID,
+						languageCode,
+						depth: depth - 1,
+						expandAllContentLinks,
+						skip,
+						take
+					});
+					if (childItem != null) childItems.push(childItem);
+				}
+				fields[fieldName] = childItems;
+
 			}
 		}
-		return contentItem;
 	};
 
 
@@ -469,23 +485,40 @@ export class StoreInterface {
 
 		if (depth > 0) {
 			//if a depth was specified, pull in the modules (content items) for this page
-			for (const zoneName in pageItem.zones) {
-				const zone = pageItem.zones[zoneName];
+			await this.expandZones({ zones: pageItem.zones, languageCode, depth, expandAllContentLinks });
 
-				for (const mod of zone) {
-					const moduleItem = await this.getContentItem({
-						options: this.options,
-						contentID: mod.item.contentid,
-						languageCode,
-						depth: depth - 1,
-						expandAllContentLinks
-					});
-					mod.item = moduleItem;
+			//a page's variants place their own components: expand them as far as the page's own
+			if (Array.isArray(pageItem.variants)) {
+				for (const variant of pageItem.variants) {
+					if (variant && variant.zones) {
+						await this.expandZones({ zones: variant.zones, languageCode, depth, expandAllContentLinks });
+					}
 				}
 			}
 		}
 
 		return pageItem;
+	};
+
+	/**
+	 * Replaces the reference to each component in a set of zones with the content item, in place.
+	 */
+	expandZones = async ({ zones, languageCode, depth, expandAllContentLinks = false }) => {
+		for (const zoneName in zones) {
+			const zone = zones[zoneName];
+			if (!zone) continue;
+
+			for (const mod of zone) {
+				const moduleItem = await this.getContentItem({
+					options: this.options,
+					contentID: mod.item.contentid,
+					languageCode,
+					depth: depth - 1,
+					expandAllContentLinks
+				});
+				mod.item = moduleItem;
+			}
+		}
 	};
 
 	getSitemap = async ({ channelName, languageCode }) => {
