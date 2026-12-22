@@ -53,6 +53,35 @@ const defaultConfig = {
     }
 };
 
+// The calls a sync makes, with one difference from the Fetch client's own behaviour: a 409 is thrown.
+// The API answers 409 when the instance is not on the new data model, and asking again won't help.
+// Any other failed request still comes back as undefined, which the sync treats as "try again".
+// (A busy repository is a 200 with `busy: true`, so it can't be mistaken for the refusal.)
+function createSyncApi(agilityClient) {
+    // the same client, with throwOnError on, so the status of a failure isn't lost
+    const strictClient = Object.create(agilityClient, {
+        config: { get: () => ({ ...agilityClient.config, throwOnError: true }) }
+    });
+
+    const call = (method, rethrowAll = false) => async (params) => {
+        try {
+            return await agilityClient[method].call(strictClient, params);
+        } catch (err) {
+            if (rethrowAll || err.name !== 'FetchApiError' || err.status === 409) throw err;
+            return undefined;
+        }
+    };
+
+    return {
+        getSyncContent: call('getSyncContent'),
+        getSyncPages: call('getSyncPages'),
+        getSitemapFlat: call('getSitemapFlat'),
+        getSitemapNested: call('getSitemapNested'),
+        // a failed redirections request has always rejected
+        getUrlRedirections: call('getUrlRedirections', true)
+    };
+}
+
 function createSyncClient(userConfig) {
     let config = {
         ...defaultConfig,
@@ -81,9 +110,11 @@ function createSyncClient(userConfig) {
     const storeInterface = new StoreInterface(store, config.store.options);
 
 
-    const syncPages = (languageCode, token) => syncPagesInternal(languageCode, token, storeInterface, agilityClient);
+    const syncApi = createSyncApi(agilityClient);
 
-    const syncContent = (languageCode, token) => syncContentInternal(languageCode, token, storeInterface, agilityClient);
+    const syncPages = (languageCode, token) => syncPagesInternal(languageCode, token, storeInterface, syncApi);
+
+    const syncContent = (languageCode, token) => syncContentInternal(languageCode, token, storeInterface, syncApi);
 
     return {
         config,
@@ -91,7 +122,7 @@ function createSyncClient(userConfig) {
         syncContent,
         syncPages,
         clearSync: () => clearSyncInternal(storeInterface),
-        runSync: () => runSyncInternal(config, agilityClient, storeInterface, syncContent, syncPages),
+        runSync: () => runSyncInternal(config, syncApi, storeInterface, syncContent, syncPages),
         store: storeInterface
     }
 }

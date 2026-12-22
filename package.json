@@ -1,6 +1,6 @@
 {
   "name": "@agility/content-sync",
-  "version": "3.0.0-beta.0",
+  "version": "3.0.0-beta.1",
   "description": "JavaScript SDK for synchronizing content from Agility CMS",
   "main": "dist/agility-sync-sdk.node.js",
   "engines": {

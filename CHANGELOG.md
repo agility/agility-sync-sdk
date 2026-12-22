@@ -2,9 +2,17 @@
 
 All notable changes to `@agility/content-sync`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-**Major versions follow the Fetch SDK (`@agility/content-fetch`) and the Management SDK:** 2.x is for instances on the Classic data model, 3.x is for the new data model and also works on Classic. See "Which version to use" in the README.
+**Major versions follow the Fetch SDK (`@agility/content-fetch`) and the Management SDK:** 2.x is for instances on the Classic data model, 3.x is only for instances on the new data model. See "Which version to use" in the README.
 
 ## [Unreleased]
+
+## [3.0.0-beta.1]
+
+### Changed
+
+- **3.x is only for instances on the new data model.** Classic instances stay on 2.x. 3.0.0-beta.0 described 3.x as also syncing Classic; that is no longer so.
+- Depends on `@agility/content-fetch` `^3.1.0-beta.1`, which calls the Fetch API's `/v3/` routes.
+- A 409 from the API (the instance is not on the new data model) stops the sync at once with a `FetchApiError` carrying the server's message. Before, it was retried as if the API were busy.
 
 ## [3.0.0-beta.0] - 2026-12-09
 
@@ -12,7 +20,7 @@ A beta for trying the new data model and personalization. The variants and `guid
 
 ### What 3 means
 
-3.x is the line that matches the new data model: it syncs a new-data-model instance (items and pages with `variants`, `properties.guid`) and still syncs a Classic instance exactly as 2.x does. It depends on `@agility/content-fetch` `^3.1.0-beta.0` (any 3.x from 3.1.0). If you are on a Classic instance and do not want to move, stay on 2.x, which will keep getting fixes.
+3.x is the line that matches the new data model: it syncs a new-data-model instance (items and pages with `variants`, `properties.guid`). It depends on `@agility/content-fetch` `^3.1.0-beta.0` (any 3.x from 3.1.0). Classic instances stay on 2.x, which will keep getting fixes.
 
 ### Added
 
@@ -28,5 +36,4 @@ A beta for trying the new data model and personalization. The variants and `guid
 
 ### Compatibility
 
-- Tested against a Classic dev instance: a full sync with 3.0.0-beta.0 wrote the same 154 files as 1.2.6 (the only difference is the last-sync timestamp).
-- Moving from 1.2.x needs no code change if you are on Node 18 or later.
+- The client API is the same as 1.2.x. It needs Node 18 or later.

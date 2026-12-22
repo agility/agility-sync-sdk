@@ -44,7 +44,9 @@ The major version matches the data model of your instance, and the other Agility
 | Classic data model | 2.x (`npm install @agility/content-sync@beta-2.x` until 2.0.0 is released) | 1.x |
 | New data model | 3.x (`npm install @agility/content-sync@beta` until 3.0.0 is released) | 3.x (from 3.1.0) |
 
-3.x also syncs a Classic instance, with the same result as 2.x. It needs Node 18 or later. On the new data model, items and pages that have personalization `variants` are stored with them, and `getContentItem` and `getPage` expand the links inside each variant the same way as the item's own.
+3.x is only for instances on the new data model. If your instance is Classic, stay on 2.x. For any other instance the Fetch API answers 409, and the sync stops at once with a `FetchApiError` (`status` 409) saying to use the 2.x SDK or upgrade the instance. It is not retried.
+
+3.x needs Node 18 or later. On the new data model, items and pages that have personalization `variants` are stored with them, and `getContentItem` and `getPage` expand the links inside each variant the same way as the item's own.
 
 ## Import Patterns
 
