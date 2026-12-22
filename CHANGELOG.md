@@ -11,7 +11,7 @@ All notable changes to `@agility/content-sync`. The format follows [Keep a Chang
 ### Changed
 
 - **3.x is only for instances on the new data model.** Classic instances stay on 2.x. 3.0.0-beta.0 described 3.x as also syncing Classic; that is no longer so.
-- Depends on `@agility/content-fetch` `^3.1.0-beta.1`, which calls the Fetch API's `/v3/` routes.
+- Depends on `@agility/content-fetch` `^3.0.2-beta.0`, which calls the Fetch API's `/v3/` routes.
 - A 409 from the API (the instance is not on the new data model) stops the sync at once with a `FetchApiError` carrying the server's message. Before, it was retried as if the API were busy.
 
 ## [3.0.0-beta.0] - 2026-12-09
