@@ -9,6 +9,7 @@
   "scripts": {
     "pretest": "npm run build",
     "test": "nyc --reporter=html --reporter=text mocha --require @babel/register --recursive ./test/",
+    "test:live": "SYNC_LIVE_TESTS=1 npm test",
     "generate-docs": "node_modules/.bin/jsdoc --configure .jsdoc.json --verbose",
     "build": "webpack --config webpack.config -p"
   },
